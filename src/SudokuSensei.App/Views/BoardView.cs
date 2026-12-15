@@ -107,6 +107,36 @@ public sealed class BoardView : FrameworkElement
     private readonly Dictionary<(int Index, int Mask), Sprite> _cellMarkSprites = new();
     private readonly Dictionary<int, Sprite> _ensoSprites = new();
     private readonly Dictionary<Unit, Sprite> _washSprites = new();
+    private readonly Dictionary<int, Sprite> _cellGlowSprites = new();
+    private readonly Dictionary<(int Index, int Digit), Sprite> _strikeSprites = new();
+
+    private IReadOnlyDictionary<int, double>? _cellGlows;
+    private IReadOnlyDictionary<(int Index, int Digit), double>? _strikes;
+
+    /// <summary>Cells lit with a warm wash, by opacity: the cells a step is built on, such as a pair.</summary>
+    public IReadOnlyDictionary<int, double>? CellGlows
+    {
+        get => _cellGlows;
+        set
+        {
+            _cellGlows = value;
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>
+    /// Pencil marks being struck through in red, by how far the stroke has been drawn (0-1).
+    /// A strike fades along with its mark's opacity.
+    /// </summary>
+    public IReadOnlyDictionary<(int Index, int Digit), double>? Strikes
+    {
+        get => _strikes;
+        set
+        {
+            _strikes = value;
+            InvalidateVisual();
+        }
+    }
 
     private IReadOnlyList<UnitWash>? _washes;
 
@@ -136,6 +166,8 @@ public sealed class BoardView : FrameworkElement
             _cellMarkSprites.Clear();
             _ensoSprites.Clear();
             _washSprites.Clear();
+            _cellGlowSprites.Clear();
+            _strikeSprites.Clear();
             _cacheSize = size;
         }
 
@@ -152,8 +184,16 @@ public sealed class BoardView : FrameworkElement
             foreach (UnitWash wash in _washes)
                 DrawWash(dc, layout, wash);
 
+        if (_cellGlows is not null)
+            foreach ((int index, double opacity) in _cellGlows)
+                DrawCellGlow(dc, layout, index, opacity);
+
         if (_marks is not null)
             DrawMarks(dc, layout, _marks);
+
+        if (_strikes is not null)
+            foreach (((int index, int digit), double progress) in _strikes)
+                DrawStrike(dc, layout, index, digit, progress);
 
         for (int i = 0; i < Grid.CellCount; i++)
         {
@@ -295,6 +335,47 @@ public sealed class BoardView : FrameworkElement
             _digits[key] = sprite;
         }
         return sprite;
+    }
+
+    private void DrawCellGlow(DrawingContext dc, BoardLayout layout, int index, double opacity)
+    {
+        if (opacity <= 0.005)
+            return;
+        if (!_cellGlowSprites.TryGetValue(index, out Sprite? sprite))
+        {
+            Drawing drawing = WashPainter.PaintCell(layout, index, Seed);
+            sprite = Rasterize(drawing, Sprite.Padded(drawing.Bounds, 4));
+            _cellGlowSprites[index] = sprite;
+        }
+        if (opacity < 0.995) dc.PushOpacity(opacity);
+        sprite.Draw(dc);
+        if (opacity < 0.995) dc.Pop();
+    }
+
+    private void DrawStrike(DrawingContext dc, BoardLayout layout, int index, int digit, double progress)
+    {
+        double opacity = _markOpacity is not null && _markOpacity.TryGetValue((index, digit), out double o) ? o : 1;
+        if (progress <= 0 || opacity <= 0.005)
+            return;
+
+        if (!_strikeSprites.TryGetValue((index, digit), out Sprite? sprite))
+        {
+            Drawing drawing = DigitPainter.PaintStrike(layout, index, digit, Seed);
+            sprite = Rasterize(drawing, Padded(drawing.Bounds));
+            _strikeSprites[(index, digit)] = sprite;
+        }
+
+        // The slash is drawn from the left, so reveal it left to right.
+        bool partial = progress < 1;
+        if (partial)
+        {
+            Rect a = sprite.Area;
+            dc.PushClip(new RectangleGeometry(new Rect(a.X, a.Y, a.Width * Math.Clamp(progress, 0, 1), a.Height)));
+        }
+        if (opacity < 0.995) dc.PushOpacity(opacity);
+        sprite.Draw(dc);
+        if (opacity < 0.995) dc.Pop();
+        if (partial) dc.Pop();
     }
 
     private void DrawWash(DrawingContext dc, BoardLayout layout, UnitWash wash)

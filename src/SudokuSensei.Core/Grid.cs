@@ -141,8 +141,11 @@ public sealed class Grid
                 .ToArray())
             .ToArray();
 
-    /// <summary>"row 5, column 3": how explanations name a cell (1-based, as people count).</summary>
-    public static string NameOf(int index) => $"row {RowOf(index) + 1}, column {ColumnOf(index) + 1}";
+    /// <summary>
+    /// "row 5, column 3": how explanations name a cell (1-based, as people count). No-break spaces
+    /// keep "row" and "5" together when the text wraps.
+    /// </summary>
+    public static string NameOf(int index) => $"row {RowOf(index) + 1}, column {ColumnOf(index) + 1}";
 
     /// <summary>
     /// Reads the standard 81-character form: digits 1-9 for filled cells, '.' or '0' for empty

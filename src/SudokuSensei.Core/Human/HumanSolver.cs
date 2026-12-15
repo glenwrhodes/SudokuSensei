@@ -18,6 +18,8 @@ public sealed class HumanSolver
     {
         new NakedSingle(),
         new HiddenSingle(),
+        new NakedPair(),
+        new PointingPair(),
     };
 
     private readonly IReadOnlyList<ITechnique> _techniques;

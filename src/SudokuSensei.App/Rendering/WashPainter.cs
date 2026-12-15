@@ -15,13 +15,29 @@ public static class WashPainter
     /// <summary>Diluted ink with a little indigo in it, so it reads as a tint rather than dirt.</summary>
     private static readonly Color Wash = Color.FromRgb(0x3A, 0x45, 0x5C);
 
+    /// <summary>A warm vermilion-ochre for lighting up individual cells, distinct from the unit wash.</summary>
+    private static readonly Color Glow = Color.FromRgb(0xD0, 0x6A, 0x3C);
+
+    /// <summary>A cool wash over a whole row, column or box: where the reasoning looks.</summary>
     public static Drawing Paint(BoardLayout layout, Unit unit, int seed)
     {
         var rng = new Random(unchecked(seed * 6_151 + (int)unit.Kind * 31 + unit.Number));
-        double cell = layout.Cell;
         Rect area = Bounds(layout, unit);
-        area.Inflate(-cell * 0.07, -cell * 0.07);
+        area.Inflate(-layout.Cell * 0.07, -layout.Cell * 0.07);
+        return PaintArea(area, layout.Cell, Wash, 40, 30, 26, rng);
+    }
 
+    /// <summary>A warm wash over one cell: the cells a step is built on, such as a pair.</summary>
+    public static Drawing PaintCell(BoardLayout layout, int index, int seed)
+    {
+        var rng = new Random(unchecked(seed * 4_391 + index));
+        Rect area = layout.CellRect(index / Grid.Size, index % Grid.Size);
+        area.Inflate(-layout.Cell * 0.09, -layout.Cell * 0.09);
+        return PaintArea(area, layout.Cell, Glow, 62, 46, 40, rng);
+    }
+
+    private static Drawing PaintArea(Rect area, double cell, Color wash, byte wetAlpha, byte dryAlpha, byte rimAlpha, Random rng)
+    {
         Geometry outline = WaveringOutline(area, cell, rng);
 
         // Wet where the brush started, drier where it finished.
@@ -33,13 +49,13 @@ public static class WashPainter
             EndPoint = across ? area.TopRight : area.BottomLeft,
             GradientStops =
             {
-                new GradientStop(Color.FromArgb(40, Wash.R, Wash.G, Wash.B), 0),
-                new GradientStop(Color.FromArgb(30, Wash.R, Wash.G, Wash.B), 1),
+                new GradientStop(Color.FromArgb(wetAlpha, wash.R, wash.G, wash.B), 0),
+                new GradientStop(Color.FromArgb(dryAlpha, wash.R, wash.G, wash.B), 1),
             },
         };
         fill.Freeze();
 
-        var rim = new Pen(new SolidColorBrush(Color.FromArgb(26, Wash.R, Wash.G, Wash.B)), cell * 0.035) { LineJoin = PenLineJoin.Round };
+        var rim = new Pen(new SolidColorBrush(Color.FromArgb(rimAlpha, wash.R, wash.G, wash.B)), cell * 0.035) { LineJoin = PenLineJoin.Round };
         rim.Freeze();
 
         var group = new DrawingGroup();

@@ -27,8 +27,8 @@ public readonly record struct Unit(UnitKind Kind, int Number)
     public static Unit ColumnOf(int index) => new(UnitKind.Column, Grid.ColumnOf(index));
     public static Unit BoxOf(int index) => new(UnitKind.Box, Grid.BoxOf(index));
 
-    /// <summary>"row 5", "column 2", "box 9": 1-based, as people count.</summary>
-    public override string ToString() => $"{Kind.ToString().ToLowerInvariant()} {Number + 1}";
+    /// <summary>"row 5", "column 2", "box 9": 1-based, as people count, with a no-break space so they never wrap apart.</summary>
+    public override string ToString() => $"{Kind.ToString().ToLowerInvariant()} {Number + 1}";
 }
 
 /// <summary>

@@ -117,7 +117,7 @@ public sealed class HiddenSingle : ITechnique
             {
                 var numbers = g.Select(u => u.Number + 1).OrderBy(n => n).ToList();
                 string kind = g.Key.ToString().ToLowerInvariant();
-                return (Plural: numbers.Count > 1, Text: numbers.Count == 1 ? $"{kind} {numbers[0]}" : $"{kind}s {Words.List(numbers)}");
+                return (Plural: numbers.Count > 1, Text: numbers.Count == 1 ? $"{kind} {numbers[0]}" : $"{kind}s {Words.List(numbers)}");
             })
             .ToList();
 

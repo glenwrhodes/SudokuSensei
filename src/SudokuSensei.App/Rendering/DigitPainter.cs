@@ -51,15 +51,38 @@ public static class DigitPainter
     public static Drawing PaintMark(BoardLayout layout, int index, int digit, int seed)
     {
         var rng = new Random(unchecked(seed * 7_919 + index * 131 + digit * 17));
-        Rect cell = layout.CellRect(index / Grid.Size, index % Grid.Size);
-
-        double pad = cell.Width * 0.07;
-        double sub = (cell.Width - 2 * pad) / 3;
-        var spot = new Rect(cell.X + pad + (digit - 1) % 3 * sub, cell.Y + pad + (digit - 1) / 3 * sub, sub, sub);
+        Rect spot = MarkSpot(layout, index, digit);
 
         var group = new DrawingGroup();
         using (DrawingContext dc = group.Open())
             DrawDigit(dc, digit, spot, 0.7, 0.13, Usuzumi, 0.8, rng);
+        group.Freeze();
+        return group;
+    }
+
+    /// <summary>Where a pencil mark sits: its own ninth of the cell, inside a small margin.</summary>
+    public static Rect MarkSpot(BoardLayout layout, int index, int digit)
+    {
+        Rect cell = layout.CellRect(index / Grid.Size, index % Grid.Size);
+        double pad = cell.Width * 0.07;
+        double sub = (cell.Width - 2 * pad) / 3;
+        return new Rect(cell.X + pad + (digit - 1) % 3 * sub, cell.Y + pad + (digit - 1) / 3 * sub, sub, sub);
+    }
+
+    /// <summary>
+    /// A quick vermilion slash through a pencil mark, from lower left to upper right, the way a
+    /// solver strikes out a candidate.
+    /// </summary>
+    public static Drawing PaintStrike(BoardLayout layout, int index, int digit, int seed)
+    {
+        var rng = new Random(unchecked(seed * 3_571 + index * 59 + digit * 7));
+        Rect spot = MarkSpot(layout, index, digit);
+        var from = new Point(spot.Left + spot.Width * 0.02, spot.Bottom - spot.Height * 0.08);
+        var to = new Point(spot.Right + spot.Width * 0.02, spot.Top + spot.Height * 0.1);
+
+        var group = new DrawingGroup();
+        using (DrawingContext dc = group.Open())
+            InkBrush.Draw(dc, from, to, spot.Width * 0.16, Shu, 0.92, rng);
         group.Freeze();
         return group;
     }
