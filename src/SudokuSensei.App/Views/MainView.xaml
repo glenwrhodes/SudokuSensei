@@ -1,0 +1,28 @@
+<UserControl x:Class="SudokuSensei.App.Views.MainView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:SudokuSensei.App.Views">
+    <UserControl.Background>
+        <!-- The table the paper sheet rests on: a warm, slightly darker wash. -->
+        <RadialGradientBrush Center="0.5,0.45" GradientOrigin="0.5,0.45" RadiusX="0.75" RadiusY="0.75">
+            <GradientStop Color="#E4DCCB" Offset="0" />
+            <GradientStop Color="#CDC2AC" Offset="1" />
+        </RadialGradientBrush>
+    </UserControl.Background>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <v:BoardView x:Name="Board" Margin="24,24,24,6" />
+
+        <TextBlock Grid.Row="1"
+                   Text="© 2026 Tiny Moosh Games Inc."
+                   HorizontalAlignment="Center"
+                   Margin="0,0,0,12"
+                   FontFamily="Palatino Linotype"
+                   FontSize="13"
+                   Foreground="#857A66" />
+    </Grid>
+</UserControl>
