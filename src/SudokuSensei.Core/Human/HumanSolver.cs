@@ -1,10 +1,17 @@
 namespace SudokuSensei.Core.Human;
 
 /// <summary>The steps a human solve took, and where it ended up.</summary>
-public sealed record HumanSolveResult(Grid Grid, IReadOnlyList<Step> Steps)
+/// <param name="Hardest">The hardest technique any step used (Easy if there were no steps).</param>
+public sealed record HumanSolveResult(Grid Grid, IReadOnlyList<Step> Steps, Difficulty Hardest)
 {
     /// <summary>False when the techniques ran out before the grid was full.</summary>
     public bool Solved => Grid.FilledCount == Grid.CellCount;
+
+    /// <summary>
+    /// The puzzle's grade: the hardest technique it needed, or null if the techniques ran out
+    /// before it was solved (a puzzle the sensei cannot explain).
+    /// </summary>
+    public Difficulty? Grade => Solved ? Hardest : null;
 }
 
 /// <summary>
@@ -33,13 +40,16 @@ public sealed class HumanSolver
     /// The simplest step available, or null if no technique sees one. The grid's pencil marks must
     /// already be filled in (see <see cref="Grid.FillCandidates"/>).
     /// </summary>
-    public Step? NextStep(Grid grid)
+    public Step? NextStep(Grid grid) => NextStepAndTechnique(grid)?.Step;
+
+    /// <summary>As <see cref="NextStep"/>, also saying which technique found the step (and so how hard it is).</summary>
+    public (Step Step, ITechnique Technique)? NextStepAndTechnique(Grid grid)
     {
         foreach (ITechnique technique in _techniques)
         {
             Step? step = technique.FindStep(grid);
             if (step is not null)
-                return step;
+                return (step, technique);
         }
         return null;
     }
@@ -75,11 +85,15 @@ public sealed class HumanSolver
         grid.FillCandidates();
 
         var steps = new List<Step>();
-        while (grid.FilledCount < Grid.CellCount && NextStep(grid) is { } step)
+        var hardest = Difficulty.Easy;
+        while (grid.FilledCount < Grid.CellCount && NextStepAndTechnique(grid) is { } found)
         {
+            (Step step, ITechnique technique) = found;
             Apply(grid, step);
             steps.Add(step);
+            if (technique.Difficulty > hardest)
+                hardest = technique.Difficulty;
         }
-        return new HumanSolveResult(grid, steps);
+        return new HumanSolveResult(grid, steps, hardest);
     }
 }

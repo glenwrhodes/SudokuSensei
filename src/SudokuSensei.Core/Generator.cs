@@ -1,3 +1,5 @@
+using SudokuSensei.Core.Human;
+
 namespace SudokuSensei.Core;
 
 /// <summary>A generated puzzle and the one solution it has.</summary>
@@ -10,6 +12,15 @@ public sealed record GeneratedPuzzle(int Seed, Grid Puzzle, Grid Solution);
 /// </summary>
 public readonly record struct GeneratorStep(int First, int Second, bool Kept);
 
+/// <summary>A puzzle the sensei can explain, with its grade and how many candidates it took to find.</summary>
+public sealed record GradedPuzzle(GeneratedPuzzle Generated, Difficulty Difficulty, int Attempts, IReadOnlyList<Step> Steps);
+
+/// <summary>One candidate the generator graded: its grade, or null when the human solver got stuck and it was thrown away.</summary>
+public sealed record GradedCandidate(int Attempt, GeneratedPuzzle Generated, HumanSolveResult Solve)
+{
+    public Difficulty? Grade => Solve.Grade;
+}
+
 /// <summary>
 /// Makes puzzles with exactly one solution. It fills a random solved grid, then tries removing
 /// clues in pairs that mirror each other through the centre (so the puzzle has 180-degree
@@ -18,6 +29,35 @@ public readonly record struct GeneratorStep(int First, int Second, bool Kept);
 /// </summary>
 public static class Generator
 {
+    public const int MaxAttempts = 100;
+
+    /// <summary>
+    /// A puzzle the sensei can explain from start to finish. Each candidate is solved with the
+    /// human techniques; one that gets stuck is thrown away and the next is tried. The first
+    /// candidate is exactly <see cref="Generate"/>(seed), so a seed that was already explainable
+    /// gives the same puzzle as before; later candidates use seeds derived from it.
+    /// </summary>
+    public static GradedPuzzle GenerateExplainable(int seed, Action<GradedCandidate>? onCandidate = null)
+    {
+        var solver = new HumanSolver();
+        for (int attempt = 1; attempt <= MaxAttempts; attempt++)
+        {
+            GeneratedPuzzle candidate = Generate(CandidateSeed(seed, attempt));
+            HumanSolveResult solve = solver.Solve(candidate.Puzzle);
+            onCandidate?.Invoke(new GradedCandidate(attempt, candidate, solve));
+
+            if (solve.Grade is { } grade)
+                return new GradedPuzzle(candidate, grade, attempt, solve.Steps);
+        }
+
+        // About three in four candidates are explainable, so this is not expected to happen.
+        throw new InvalidOperationException($"No explainable puzzle in {MaxAttempts} candidates from seed {seed}.");
+    }
+
+    /// <summary>The seed for the n-th candidate: the seed itself first, then ones derived from it.</summary>
+    public static int CandidateSeed(int seed, int attempt) =>
+        attempt == 1 ? seed : unchecked(seed * 1_000_003 + attempt * 7_919);
+
     public static GeneratedPuzzle Generate(int seed, Action<GeneratorStep>? onStep = null)
     {
         var rng = new Random(seed);

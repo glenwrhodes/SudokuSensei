@@ -9,6 +9,8 @@ public sealed class NakedPair : ITechnique
 {
     public string Name => "Naked pair";
 
+    public Difficulty Difficulty => Difficulty.Medium;
+
     /// <summary>Rows and columns first, then boxes: pairs in a line are easier to spot.</summary>
     private static readonly IReadOnlyList<Unit> SearchOrder =
         Enumerable.Range(0, 9).Select(n => new Unit(UnitKind.Row, n))

@@ -10,6 +10,8 @@ public sealed class PointingPair : ITechnique
 {
     public string Name => "Pointing pair";
 
+    public Difficulty Difficulty => Difficulty.Hard;
+
     public Step? FindStep(Grid grid)
     {
         for (int box = 0; box < 9; box++)

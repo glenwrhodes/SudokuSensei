@@ -25,7 +25,8 @@ internal static class HintsScript
 
     public static string Run(Stage stage, FrameWriter writer, int seed)
     {
-        GeneratedPuzzle generated = Generator.Generate(seed);
+        // Only puzzles the sensei can explain all the way through are handed out.
+        GeneratedPuzzle generated = Generator.GenerateExplainable(seed).Generated;
         BoardView board = stage.View.Board;
         HintPanel panel = stage.View.Hints;
 

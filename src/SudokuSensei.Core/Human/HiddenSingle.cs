@@ -9,6 +9,8 @@ public sealed class HiddenSingle : ITechnique
 {
     public string Name => "Hidden single";
 
+    public Difficulty Difficulty => Difficulty.Easy;
+
     /// <summary>People scan boxes first, then rows, then columns.</summary>
     private static readonly IReadOnlyList<Unit> SearchOrder =
         Enumerable.Range(0, 9).Select(n => new Unit(UnitKind.Box, n))

@@ -110,6 +110,33 @@ public sealed class BoardView : FrameworkElement
     private readonly Dictionary<int, Sprite> _cellGlowSprites = new();
     private readonly Dictionary<(int Index, int Digit), Sprite> _strikeSprites = new();
 
+    private readonly Dictionary<(string Text, bool Red), Sprite> _sealSprites = new();
+
+    private double _contentOpacity = 1;
+    private SealMark? _seal;
+
+    /// <summary>Fades everything written on the paper (not the paper and grid), for clearing the sheet.</summary>
+    public double ContentOpacity
+    {
+        get => _contentOpacity;
+        set
+        {
+            _contentOpacity = Math.Clamp(value, 0, 1);
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>A seal stamped across the board, such as a puzzle's grade.</summary>
+    public SealMark? Seal
+    {
+        get => _seal;
+        set
+        {
+            _seal = value;
+            InvalidateVisual();
+        }
+    }
+
     private IReadOnlyDictionary<int, double>? _cellGlows;
     private IReadOnlyDictionary<(int Index, int Digit), double>? _strikes;
 
@@ -168,6 +195,7 @@ public sealed class BoardView : FrameworkElement
             _washSprites.Clear();
             _cellGlowSprites.Clear();
             _strikeSprites.Clear();
+            _sealSprites.Clear();
             _cacheSize = size;
         }
 
@@ -179,6 +207,17 @@ public sealed class BoardView : FrameworkElement
 
         var layout = BoardLayout.For(size);
 
+        if (_contentOpacity <= 0.005)
+            return;
+        bool fadingContent = _contentOpacity < 0.995;
+        if (fadingContent) dc.PushOpacity(_contentOpacity);
+        DrawContent(dc, layout);
+        if (fadingContent) dc.Pop();
+    }
+
+    /// <summary>Everything written on the paper: washes, marks, digits, circles and the seal.</summary>
+    private void DrawContent(DrawingContext dc, BoardLayout layout)
+    {
         // Washes go under everything written on the paper, like a tint brushed on first.
         if (_washes is not null)
             foreach (UnitWash wash in _washes)
@@ -197,7 +236,7 @@ public sealed class BoardView : FrameworkElement
 
         for (int i = 0; i < Grid.CellCount; i++)
         {
-            int given = _puzzle[i];
+            int given = _puzzle![i];
             if (given != 0)
                 DrawDigit(dc, layout, i, given, DigitInk.Given);
             else if (_entries is not null && _entries[i] != 0)
@@ -207,6 +246,34 @@ public sealed class BoardView : FrameworkElement
         if (_ensos is not null)
             foreach (EnsoMark enso in _ensos)
                 DrawEnso(dc, layout, enso);
+
+        if (_seal is { } seal)
+            DrawSeal(dc, layout, seal);
+    }
+
+    private void DrawSeal(DrawingContext dc, BoardLayout layout, SealMark seal)
+    {
+        if (seal.Progress <= 0 || seal.Opacity <= 0.005)
+            return;
+
+        var key = (seal.Text, seal.Red);
+        if (!_sealSprites.TryGetValue(key, out Sprite? sprite))
+        {
+            Drawing drawing = SealPainter.Paint(layout, seal.Text, seal.Red ? SealPainter.Red : SealPainter.Ink, Seed);
+            sprite = Rasterize(drawing, Padded(drawing.Bounds));
+            _sealSprites[key] = sprite;
+        }
+
+        // Pressed down: it drops in a little large and faint, and settles at full strength.
+        double p = Math.Clamp(seal.Progress, 0, 1);
+        double scale = 1 + 0.3 * Math.Pow(1 - p, 2);
+        double opacity = Math.Min(1, p * 1.6) * seal.Opacity;
+        Rect a = sprite.Area;
+        dc.PushTransform(new ScaleTransform(scale, scale, a.X + a.Width / 2, a.Y + a.Height / 2));
+        dc.PushOpacity(opacity);
+        sprite.Draw(dc);
+        dc.Pop();
+        dc.Pop();
     }
 
     private void DrawMarks(DrawingContext dc, BoardLayout layout, Grid marks)

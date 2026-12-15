@@ -52,6 +52,7 @@ public static class HeadlessRunner
             "singles" => SinglesScript.Run(stage, writer),
             "hints" => HintsScript.Run(stage, writer, options.Seed),
             "stuck" => StuckScript.Run(stage, writer, options.Seed),
+            "grade" => GradeScript.Run(stage, writer, options.Seed),
             _ => throw new InvalidOperationException($"Unknown script: {options.Script}"),
         };
         writer.Finish();

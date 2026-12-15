@@ -8,6 +8,8 @@ public sealed class NakedSingle : ITechnique
 {
     public string Name => "Naked single";
 
+    public Difficulty Difficulty => Difficulty.Easy;
+
     public Step? FindStep(Grid grid)
     {
         for (int i = 0; i < Grid.CellCount; i++)
