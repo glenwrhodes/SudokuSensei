@@ -10,17 +10,22 @@ public enum LaunchMode
 }
 
 /// <summary>Command-line options. No arguments opens the normal window.</summary>
-public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Script, int Width, int Height, string? Error)
+public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Script, int Seed, int Width, int Height, string? Error)
 {
-    public static readonly IReadOnlyList<string> Scripts = new[] { "still", "solve" };
+    public static readonly IReadOnlyList<string> Scripts = new[] { "still", "solve", "generate" };
+
+    public const int DefaultSeed = 1;
 
     public const string Usage =
-        "Usage: SudokuSensei [--check] [--frames <dir> [--script <name>]] [--width <px>] [--height <px>]\n" +
+        "Usage: SudokuSensei [--check] [--frames <dir> [--script <name>] [--seed <n>]] [--width <px>] [--height <px>]\n" +
         "  --check          start up, render one frame offscreen, exit 0 if it worked (no window)\n" +
         "  --frames <dir>   render frames offscreen and save them as numbered PNGs in <dir> at 30 fps\n" +
         "                   (no window; old frame_*.png files in <dir> are deleted first)\n" +
-        "  --script <name>  what --frames films: still (one frame, the default) or solve\n" +
-        "                   (the brute-force solver filling in the classic puzzle)\n" +
+        "  --script <name>  what --frames films:\n" +
+        "                     still     one frame of the board (the default)\n" +
+        "                     solve     the brute-force solver filling in the classic puzzle\n" +
+        "                     generate  a full grid emptied into a new puzzle\n" +
+        "  --seed <n>       which puzzle the generate script makes (default 1); same seed, same puzzle\n" +
         "  --width/--height frame size for --check and --frames (default 1920x1080)";
 
     public static LaunchOptions Parse(IReadOnlyList<string> args)
@@ -28,9 +33,10 @@ public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Sc
         var mode = LaunchMode.Window;
         string? dir = null;
         string? script = null;
+        int? seed = null;
         int width = 1920, height = 1080;
 
-        LaunchOptions Fail(string message) => new(LaunchMode.Window, null, "still", width, height, message);
+        LaunchOptions Fail(string message) => new(LaunchMode.Window, null, "still", DefaultSeed, width, height, message);
 
         for (int i = 0; i < args.Count; i++)
         {
@@ -50,6 +56,12 @@ public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Sc
                         return Fail($"--script needs one of: {string.Join(", ", Scripts)}.");
                     script = args[++i];
                     break;
+                case "--seed":
+                    if (i + 1 >= args.Count || !int.TryParse(args[i + 1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int s))
+                        return Fail("--seed needs a whole number.");
+                    seed = s;
+                    i++;
+                    break;
                 case "--width":
                 case "--height":
                     if (i + 1 >= args.Count || !int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out int px) || px < 200 || px > 8192)
@@ -64,7 +76,9 @@ public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Sc
 
         if (script is not null && mode != LaunchMode.Frames)
             return Fail("--script only works with --frames.");
+        if (seed is not null && script != "generate")
+            return Fail("--seed only works with --frames <dir> --script generate.");
 
-        return new LaunchOptions(mode, dir, script ?? "still", width, height, null);
+        return new LaunchOptions(mode, dir, script ?? "still", seed ?? DefaultSeed, width, height, null);
     }
 }

@@ -12,12 +12,16 @@ public enum DigitInk
 
     /// <summary>Digits written in while solving: diluted, lighter ink (usuzumi).</summary>
     Guess,
+
+    /// <summary>The red of a seal stamp, for drawing the eye to a digit.</summary>
+    Vermilion,
 }
 
 /// <summary>Paints one digit in brush ink, centred in its cell.</summary>
 public static class DigitPainter
 {
     private static readonly Color Usuzumi = Color.FromRgb(0x5C, 0x57, 0x4E);
+    private static readonly Color Shu = Color.FromRgb(0xB8, 0x32, 0x24);
 
     public static Drawing Paint(BoardLayout layout, int index, int digit, DigitInk ink, int seed)
     {
@@ -28,7 +32,12 @@ public static class DigitPainter
         var group = new DrawingGroup();
         using (DrawingContext dc = group.Open())
         {
-            (Color color, double opacity) = ink == DigitInk.Given ? (InkBrush.Sumi, 0.92) : (Usuzumi, 0.62);
+            (Color color, double opacity) = ink switch
+            {
+                DigitInk.Given => (InkBrush.Sumi, 0.92),
+                DigitInk.Guess => (Usuzumi, 0.62),
+                _ => (Shu, 0.9),
+            };
             DrawDigit(dc, digit, cell, color, opacity, rng);
         }
         group.Freeze();

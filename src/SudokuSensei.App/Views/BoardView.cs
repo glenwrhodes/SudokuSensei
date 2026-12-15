@@ -43,6 +43,22 @@ public sealed class BoardView : FrameworkElement
         }
     }
 
+    private IReadOnlyDictionary<int, CellEffect>? _effects;
+
+    /// <summary>
+    /// Per-cell changes to how a digit is shown, for animations: fading it out, or turning it red.
+    /// Cells not listed are drawn normally.
+    /// </summary>
+    public IReadOnlyDictionary<int, CellEffect>? Effects
+    {
+        get => _effects;
+        set
+        {
+            _effects = value;
+            InvalidateVisual();
+        }
+    }
+
     private Sprite? _board;
     private Size _cacheSize;
     private readonly Dictionary<(int Index, int Digit, DigitInk Ink), Sprite> _digits = new();
@@ -71,9 +87,34 @@ public sealed class BoardView : FrameworkElement
         {
             int given = _puzzle[i];
             if (given != 0)
-                Digit(layout, i, given, DigitInk.Given).Draw(dc);
+                DrawDigit(dc, layout, i, given, DigitInk.Given);
             else if (_entries is not null && _entries[i] != 0)
-                Digit(layout, i, _entries[i], DigitInk.Guess).Draw(dc);
+                DrawDigit(dc, layout, i, _entries[i], DigitInk.Guess);
+        }
+    }
+
+    private void DrawDigit(DrawingContext dc, BoardLayout layout, int index, int digit, DigitInk ink)
+    {
+        if (_effects is null || !_effects.TryGetValue(index, out CellEffect effect))
+        {
+            Digit(layout, index, digit, ink).Draw(dc);
+            return;
+        }
+
+        // Cross-fade between the digit's own ink and vermilion, all at the cell's opacity.
+        double normal = effect.Opacity * (1 - effect.Vermilion);
+        double red = effect.Opacity * effect.Vermilion;
+        if (normal > 0.005)
+        {
+            dc.PushOpacity(normal);
+            Digit(layout, index, digit, ink).Draw(dc);
+            dc.Pop();
+        }
+        if (red > 0.005)
+        {
+            dc.PushOpacity(red);
+            Digit(layout, index, digit, DigitInk.Vermilion).Draw(dc);
+            dc.Pop();
         }
     }
 
