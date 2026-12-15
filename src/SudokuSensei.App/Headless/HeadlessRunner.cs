@@ -1,8 +1,4 @@
-using System.IO;
-using System.Windows;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
-using SudokuSensei.App.Views;
 
 namespace SudokuSensei.App.Headless;
 
@@ -32,7 +28,8 @@ public static class HeadlessRunner
 
     private static int Check(LaunchOptions options)
     {
-        BitmapSource frame = RenderFrame(options.Width, options.Height);
+        var stage = new Stage(options.Width, options.Height);
+        BitmapSource frame = stage.Render();
         InkStats stats = InkStats.Measure(frame);
 
         // A good frame is mostly paper with a real amount of ink on it.
@@ -43,38 +40,27 @@ public static class HeadlessRunner
 
     private static int Frames(LaunchOptions options)
     {
-        string dir = Path.GetFullPath(options.FramesDir!);
-        Directory.CreateDirectory(dir);
+        var stage = new Stage(options.Width, options.Height);
+        var writer = new FrameWriter(options.FramesDir!);
 
-        // For now the "video" is a single still of the empty board.
-        BitmapSource frame = RenderFrame(options.Width, options.Height);
-        string path = Path.Combine(dir, "frame_00000.png");
-        SavePng(frame, path);
+        string summary = options.Script switch
+        {
+            "still" => Still(stage, writer),
+            "solve" => SolveScript.Run(stage, writer),
+            _ => throw new InvalidOperationException($"Unknown script: {options.Script}"),
+        };
+        writer.Finish();
 
-        Console.WriteLine($"frames: wrote 1 frame to {dir}");
+        Console.WriteLine($"frames: script '{options.Script}' wrote {writer.Count} frame{(writer.Count == 1 ? "" : "s")} ({writer.Seconds:0.0} s at {FrameWriter.Fps} fps) to {writer.OutputDirectory}");
+        Console.WriteLine($"        {summary}");
+        Console.WriteLine($"        rendering {stage.RenderTime.TotalSeconds:0.0} s, handing frames to the PNG encoders {writer.SaveTime.TotalSeconds:0.0} s");
         return 0;
     }
 
-    public static BitmapSource RenderFrame(int width, int height)
+    private static string Still(Stage stage, FrameWriter writer)
     {
-        var view = new MainView();
-        var size = new Size(width, height);
-        view.Measure(size);
-        view.Arrange(new Rect(size));
-        view.UpdateLayout();
-
-        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(view);
-        bitmap.Freeze();
-        return bitmap;
-    }
-
-    private static void SavePng(BitmapSource frame, string path)
-    {
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(frame));
-        using var stream = File.Create(path);
-        encoder.Save(stream);
+        writer.Write(stage.Render());
+        return "a single still of the board";
     }
 
     private readonly record struct InkStats(double InkFraction, double PaperFraction)

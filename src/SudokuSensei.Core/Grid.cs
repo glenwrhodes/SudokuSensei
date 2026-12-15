@@ -30,6 +30,13 @@ public sealed class Grid
         set => this[IndexOf(row, column)] = value;
     }
 
+    public Grid Clone()
+    {
+        var copy = new Grid();
+        Array.Copy(_cells, copy._cells, CellCount);
+        return copy;
+    }
+
     /// <summary>How many cells have a digit in them.</summary>
     public int FilledCount => _cells.Count(v => v != 0);
 

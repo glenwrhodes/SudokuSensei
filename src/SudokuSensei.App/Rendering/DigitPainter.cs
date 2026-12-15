@@ -4,35 +4,38 @@ using SudokuSensei.Core;
 
 namespace SudokuSensei.App.Rendering;
 
-/// <summary>Paints a grid's digits in brush ink, each centred in its cell.</summary>
+/// <summary>Which ink a digit is written in.</summary>
+public enum DigitInk
+{
+    /// <summary>The puzzle's own digits: dense sumi.</summary>
+    Given,
+
+    /// <summary>Digits written in while solving: diluted, lighter ink (usuzumi).</summary>
+    Guess,
+}
+
+/// <summary>Paints one digit in brush ink, centred in its cell.</summary>
 public static class DigitPainter
 {
-    public static Drawing Paint(Size size, Grid grid, int seed)
+    private static readonly Color Usuzumi = Color.FromRgb(0x5C, 0x57, 0x4E);
+
+    public static Drawing Paint(BoardLayout layout, int index, int digit, DigitInk ink, int seed)
     {
-        BoardLayout layout = BoardLayout.For(size);
+        // Each cell and digit gets its own seed, so a digit always looks the same in the same cell.
+        var rng = new Random(unchecked(seed * 1_000_003 + index * 97 + digit));
+        Rect cell = layout.CellRect(index / Grid.Size, index % Grid.Size);
 
         var group = new DrawingGroup();
         using (DrawingContext dc = group.Open())
         {
-            for (int row = 0; row < Grid.Size; row++)
-            {
-                for (int col = 0; col < Grid.Size; col++)
-                {
-                    int digit = grid[row, col];
-                    if (digit == 0)
-                        continue;
-
-                    // Each cell gets its own seed, so a digit looks the same whatever else changes.
-                    var rng = new Random(unchecked(seed * 1_000_003 + Grid.IndexOf(row, col) * 97 + digit));
-                    DrawDigit(dc, digit, layout.CellRect(row, col), rng);
-                }
-            }
+            (Color color, double opacity) = ink == DigitInk.Given ? (InkBrush.Sumi, 0.92) : (Usuzumi, 0.62);
+            DrawDigit(dc, digit, cell, color, opacity, rng);
         }
         group.Freeze();
         return group;
     }
 
-    private static void DrawDigit(DrawingContext dc, int digit, Rect cell, Random rng)
+    private static void DrawDigit(DrawingContext dc, int digit, Rect cell, Color color, double opacity, Random rng)
     {
         double height = cell.Height * 0.56 * (0.97 + rng.NextDouble() * 0.06);
         double angle = (rng.NextDouble() - 0.5) * 5;          // a hand never writes perfectly upright
@@ -49,7 +52,7 @@ public static class DigitPainter
         foreach (Point[] stroke in BrushDigits.For(digit))
         {
             Point[] points = stroke.Select(p => toCell.Transform(p)).ToArray();
-            InkBrush.DrawCurve(dc, points, width * (0.95 + rng.NextDouble() * 0.1), InkBrush.Sumi, 0.92, rng);
+            InkBrush.DrawCurve(dc, points, width * (0.95 + rng.NextDouble() * 0.1), color, opacity, rng);
         }
     }
 }
