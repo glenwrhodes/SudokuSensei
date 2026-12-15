@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using SudokuGrid = SudokuSensei.Core.Grid;
 
 namespace SudokuSensei.App.Views;
 
@@ -10,5 +11,6 @@ public partial class MainView : UserControl
     public MainView()
     {
         InitializeComponent();
+        Board.Puzzle = SudokuGrid.Parse(SamplePuzzles.Classic);
     }
 }

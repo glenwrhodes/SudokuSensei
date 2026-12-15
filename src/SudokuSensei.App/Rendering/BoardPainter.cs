@@ -83,6 +83,9 @@ public readonly record struct BoardLayout(Rect Sheet, Rect Grid)
 {
     public double Cell => Grid.Width / 9;
 
+    public Rect CellRect(int row, int column) =>
+        new(Grid.Left + column * Cell, Grid.Top + row * Cell, Cell, Cell);
+
     public static BoardLayout For(Size available)
     {
         double side = Math.Min(available.Width, available.Height);
