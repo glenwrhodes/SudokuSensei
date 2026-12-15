@@ -31,5 +31,19 @@
                    FontFamily="Palatino Linotype"
                    FontSize="13"
                    Foreground="#857A66" />
+
+        <!-- A pointer for filmed scripts, so viewers can see what is being clicked. Never takes input. -->
+        <Canvas x:Name="PointerLayer" Grid.RowSpan="2" Grid.ColumnSpan="2"
+                IsHitTestVisible="False" Visibility="Collapsed">
+            <Ellipse x:Name="ClickRipple" Width="2" Height="2"
+                     Stroke="#B83224" StrokeThickness="3" Opacity="0" />
+            <Path x:Name="PointerArrow"
+                  Data="M0,0 L0,27 L7,21 L12,32 L17,30 L12,19 L21,19 Z"
+                  Fill="#F7F2E6" Stroke="#1C1A17" StrokeThickness="1.8" StrokeLineJoin="Round">
+                <Path.RenderTransform>
+                    <ScaleTransform ScaleX="1.35" ScaleY="1.35" />
+                </Path.RenderTransform>
+            </Path>
+        </Canvas>
     </Grid>
 </UserControl>

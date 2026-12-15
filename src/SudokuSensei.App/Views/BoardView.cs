@@ -114,6 +114,38 @@ public sealed class BoardView : FrameworkElement
 
     private double _contentOpacity = 1;
     private SealMark? _seal;
+    private int? _selected;
+    private readonly Dictionary<int, Sprite> _selectionSprites = new();
+
+    /// <summary>The cell the player has selected, shown with a firmer wash.</summary>
+    public int? SelectedCell
+    {
+        get => _selected;
+        set
+        {
+            _selected = value;
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>The cell under a point in this element's coordinates, or null if the point is off the grid.</summary>
+    public int? CellAt(Point point)
+    {
+        var layout = BoardLayout.For(RenderSize);
+        Rect g = layout.Grid;
+        if (!g.Contains(point))
+            return null;
+        int column = Math.Min(8, (int)((point.X - g.Left) / layout.Cell));
+        int row = Math.Min(8, (int)((point.Y - g.Top) / layout.Cell));
+        return row * Grid.Size + column;
+    }
+
+    /// <summary>The centre of a cell in this element's coordinates.</summary>
+    public Point CellCentre(int index)
+    {
+        Rect r = BoardLayout.For(RenderSize).CellRect(index / Grid.Size, index % Grid.Size);
+        return new Point(r.X + r.Width / 2, r.Y + r.Height / 2);
+    }
 
     /// <summary>Fades everything written on the paper (not the paper and grid), for clearing the sheet.</summary>
     public double ContentOpacity
@@ -196,6 +228,7 @@ public sealed class BoardView : FrameworkElement
             _cellGlowSprites.Clear();
             _strikeSprites.Clear();
             _sealSprites.Clear();
+            _selectionSprites.Clear();
             _cacheSize = size;
         }
 
@@ -226,6 +259,17 @@ public sealed class BoardView : FrameworkElement
         if (_cellGlows is not null)
             foreach ((int index, double opacity) in _cellGlows)
                 DrawCellGlow(dc, layout, index, opacity);
+
+        if (_selected is int selected)
+        {
+            if (!_selectionSprites.TryGetValue(selected, out Sprite? sprite))
+            {
+                Drawing drawing = WashPainter.PaintSelection(layout, selected, Seed);
+                sprite = Rasterize(drawing, Sprite.Padded(drawing.Bounds, 4));
+                _selectionSprites[selected] = sprite;
+            }
+            sprite.Draw(dc);
+        }
 
         if (_marks is not null)
             DrawMarks(dc, layout, _marks);

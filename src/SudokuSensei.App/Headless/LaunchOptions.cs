@@ -12,7 +12,7 @@ public enum LaunchMode
 /// <summary>Command-line options. No arguments opens the normal window.</summary>
 public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Script, int Seed, int Width, int Height, string? Error)
 {
-    public static readonly IReadOnlyList<string> Scripts = new[] { "still", "solve", "generate", "singles", "hints", "stuck", "grade" };
+    public static readonly IReadOnlyList<string> Scripts = new[] { "still", "solve", "generate", "singles", "hints", "stuck", "grade", "play" };
 
     /// <summary>Scripts that work on a generated puzzle and so take --seed.</summary>
     public static readonly IReadOnlyList<string> SeededScripts = new[] { "generate", "hints", "stuck", "grade" };
@@ -32,6 +32,7 @@ public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Sc
         "                     hints     the first 6 hints on a generated puzzle, explained in the panel\n" +
         "                     stuck     singles race to a dead end, then the first harder step, slowly\n" +
         "                     grade     7 candidate puzzles solved fast and stamped Easy/Medium/Hard/Rejected\n" +
+        "                     play      the app in use: New Hard, typing (one mistake), Hint up to a pointing pair\n" +
         "  --seed <n>       which puzzle generate, hints and stuck use, or grade's first candidate\n" +
         "                   (default 1); same seed, same puzzle. hints only uses puzzles it can explain.\n" +
         "  --width/--height frame size for --check and --frames (default 1920x1080)";

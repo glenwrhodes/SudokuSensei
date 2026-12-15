@@ -36,6 +36,18 @@ public static class WashPainter
         return PaintArea(area, layout.Cell, Glow, 62, 46, 40, rng);
     }
 
+    /// <summary>
+    /// The selected cell: a cool wash with a firmer rim, so it is clear where a typed digit will go
+    /// without hiding the digit itself.
+    /// </summary>
+    public static Drawing PaintSelection(BoardLayout layout, int index, int seed)
+    {
+        var rng = new Random(unchecked(seed * 8_111 + index));
+        Rect area = layout.CellRect(index / Grid.Size, index % Grid.Size);
+        area.Inflate(-layout.Cell * 0.06, -layout.Cell * 0.06);
+        return PaintArea(area, layout.Cell, Wash, 16, 12, 96, rng);
+    }
+
     private static Drawing PaintArea(Rect area, double cell, Color wash, byte wetAlpha, byte dryAlpha, byte rimAlpha, Random rng)
     {
         Geometry outline = WaveringOutline(area, cell, rng);

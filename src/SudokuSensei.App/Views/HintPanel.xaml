@@ -3,42 +3,98 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:v="clr-namespace:SudokuSensei.App.Views"
              TextOptions.TextFormattingMode="Ideal">
+    <UserControl.Resources>
+        <!-- A button drawn as an ink outline on the paper; it darkens a little under the mouse. -->
+        <Style x:Key="InkButton" TargetType="Button">
+            <Setter Property="FontFamily" Value="Palatino Linotype" />
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="Foreground" Value="#1C1A17" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Frame"
+                                BorderBrush="{TemplateBinding Foreground}" BorderThickness="1.6"
+                                CornerRadius="3" Background="#00FFFFFF" Padding="14,7">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="#14000000" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Frame" Property="Background" Value="#28000000" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Frame" Property="Opacity" Value="0.4" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
         <v:PaperView Seed="23" />
 
-        <Grid x:Name="TextArea" Margin="64,72,64,60">
+        <Grid Margin="64,72,64,56">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- "Step 3": small and pale, like a margin note. -->
-            <TextBlock x:Name="LabelText"
-                       FontFamily="Palatino Linotype" FontSize="22"
-                       Foreground="#857A66"
-                       Text="Sudoku Sensei" />
+            <Grid x:Name="TextArea">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-            <!-- The technique, in large italic ink, with a brushed rule under it. -->
-            <TextBlock x:Name="TitleText" Grid.Row="1"
-                       FontFamily="Palatino Linotype" FontSize="52" FontStyle="Italic"
-                       Foreground="#1C1A17" Margin="0,4,0,0"
-                       Text="Hints" />
-            <v:BrushRule x:Name="Rule" Grid.Row="2"
-                         Width="320" Height="20" HorizontalAlignment="Left"
-                         Margin="0,10,0,34" />
+                <!-- "Step 3": small and pale, like a margin note. -->
+                <TextBlock x:Name="LabelText"
+                           FontFamily="Palatino Linotype" FontSize="22"
+                           Foreground="#857A66"
+                           Text="Sudoku Sensei" />
 
-            <!-- The explanation. -->
-            <TextBlock x:Name="BodyText" Grid.Row="3"
-                       FontFamily="Palatino Linotype" FontSize="33" LineHeight="52"
-                       LineStackingStrategy="BlockLineHeight"
-                       TextWrapping="Wrap" Foreground="#1C1A17" />
+                <!-- The technique, in large italic ink, with a brushed rule under it. -->
+                <TextBlock x:Name="TitleText" Grid.Row="1"
+                           FontFamily="Palatino Linotype" FontSize="52" FontStyle="Italic"
+                           Foreground="#1C1A17" Margin="0,4,0,0"
+                           Text="Hints" />
+                <v:BrushRule x:Name="Rule" Grid.Row="2"
+                             Width="320" Height="20" HorizontalAlignment="Left"
+                             Margin="0,10,0,34" />
 
-            <TextBlock x:Name="FooterText" Grid.Row="4"
-                       FontFamily="Palatino Linotype" FontSize="22"
-                       Foreground="#857A66" />
+                <!-- The explanation. -->
+                <TextBlock x:Name="BodyText" Grid.Row="3"
+                           FontFamily="Palatino Linotype" FontSize="33" LineHeight="52"
+                           LineStackingStrategy="BlockLineHeight"
+                           TextWrapping="Wrap" Foreground="#1C1A17" />
+
+                <TextBlock x:Name="FooterText" Grid.Row="4"
+                           FontFamily="Palatino Linotype" FontSize="22" FontStyle="Italic"
+                           TextWrapping="Wrap" Foreground="#857A66" />
+            </Grid>
+
+            <!-- The game's buttons, shown only when a game is being played. -->
+            <Grid x:Name="Controls" Grid.Row="1" Margin="0,28,0,0" Visibility="Collapsed">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Button x:Name="NewEasyButton" Style="{StaticResource InkButton}" Content="New Easy" Click="OnNewEasy" />
+                <Button x:Name="NewMediumButton" Grid.Column="1" Style="{StaticResource InkButton}" Content="New Medium" Margin="12,0,0,0" Click="OnNewMedium" />
+                <Button x:Name="NewHardButton" Grid.Column="2" Style="{StaticResource InkButton}" Content="New Hard" Margin="12,0,0,0" Click="OnNewHard" />
+                <Button x:Name="HintButton" Grid.Column="4" Style="{StaticResource InkButton}" Content="Hint"
+                        Foreground="#B83224" FontStyle="Italic" Padding="0" MinWidth="96" Click="OnHint" />
+            </Grid>
         </Grid>
     </Grid>
 </UserControl>

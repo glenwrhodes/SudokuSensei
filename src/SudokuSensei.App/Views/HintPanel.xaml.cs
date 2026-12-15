@@ -62,4 +62,25 @@ public partial class HintPanel : UserControl
     {
         set => TextArea.Opacity = value;
     }
+
+    // ---- The game's buttons ------------------------------------------------------------------
+
+    /// <summary>Shows the New Easy / New Medium / New Hard and Hint buttons.</summary>
+    public bool ShowControls
+    {
+        set => Controls.Visibility = value ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+    }
+
+    public event Action<Core.Human.Difficulty>? NewPuzzleRequested;
+    public event Action? HintRequested;
+
+    public Button NewEasy => NewEasyButton;
+    public Button NewMedium => NewMediumButton;
+    public Button NewHard => NewHardButton;
+    public Button Hint => HintButton;
+
+    private void OnNewEasy(object sender, System.Windows.RoutedEventArgs e) => NewPuzzleRequested?.Invoke(Core.Human.Difficulty.Easy);
+    private void OnNewMedium(object sender, System.Windows.RoutedEventArgs e) => NewPuzzleRequested?.Invoke(Core.Human.Difficulty.Medium);
+    private void OnNewHard(object sender, System.Windows.RoutedEventArgs e) => NewPuzzleRequested?.Invoke(Core.Human.Difficulty.Hard);
+    private void OnHint(object sender, System.Windows.RoutedEventArgs e) => HintRequested?.Invoke();
 }

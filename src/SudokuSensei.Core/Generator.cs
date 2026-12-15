@@ -37,21 +37,35 @@ public static class Generator
     /// candidate is exactly <see cref="Generate"/>(seed), so a seed that was already explainable
     /// gives the same puzzle as before; later candidates use seeds derived from it.
     /// </summary>
-    public static GradedPuzzle GenerateExplainable(int seed, Action<GradedCandidate>? onCandidate = null)
+    public static GradedPuzzle GenerateExplainable(int seed, Action<GradedCandidate>? onCandidate = null) =>
+        Search(seed, wanted: null, MaxAttempts, onCandidate);
+
+    /// <summary>
+    /// As <see cref="GenerateExplainable(int, Action{GradedCandidate}?)"/>, but keeps drawing
+    /// candidates until one has exactly the wanted grade. About 1 candidate in 14 grades Medium
+    /// and 1 in 35 grades Hard, so this allows many more attempts.
+    /// </summary>
+    public static GradedPuzzle GenerateExplainable(int seed, Difficulty wanted, Action<GradedCandidate>? onCandidate = null) =>
+        Search(seed, wanted, MaxAttemptsForGrade, onCandidate);
+
+    public const int MaxAttemptsForGrade = 2_000;
+
+    private static GradedPuzzle Search(int seed, Difficulty? wanted, int maxAttempts, Action<GradedCandidate>? onCandidate)
     {
         var solver = new HumanSolver();
-        for (int attempt = 1; attempt <= MaxAttempts; attempt++)
+        for (int attempt = 1; attempt <= maxAttempts; attempt++)
         {
             GeneratedPuzzle candidate = Generate(CandidateSeed(seed, attempt));
             HumanSolveResult solve = solver.Solve(candidate.Puzzle);
             onCandidate?.Invoke(new GradedCandidate(attempt, candidate, solve));
 
-            if (solve.Grade is { } grade)
+            if (solve.Grade is { } grade && (wanted is null || grade == wanted))
                 return new GradedPuzzle(candidate, grade, attempt, solve.Steps);
         }
 
-        // About three in four candidates are explainable, so this is not expected to happen.
-        throw new InvalidOperationException($"No explainable puzzle in {MaxAttempts} candidates from seed {seed}.");
+        // Not expected: roughly nine in ten candidates are explainable, and one in 35 is Hard.
+        string what = wanted is null ? "explainable" : wanted.ToString()!;
+        throw new InvalidOperationException($"No {what} puzzle in {maxAttempts} candidates from seed {seed}.");
     }
 
     /// <summary>The seed for the n-th candidate: the seed itself first, then ones derived from it.</summary>

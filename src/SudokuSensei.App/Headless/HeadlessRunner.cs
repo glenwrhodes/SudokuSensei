@@ -30,12 +30,22 @@ public static class HeadlessRunner
     private static int Check(LaunchOptions options)
     {
         var stage = new Stage(options.Width, options.Height);
+
+        // Start a game the way the window does (but generating in the foreground), take a hint and
+        // carry it out, so the check covers the game wiring as well as drawing.
+        var game = new Game.GameController(stage.View, new Random(1)) { GenerateInBackground = false };
+        game.NewPuzzle(Core.Human.Difficulty.Easy);
+        game.PressHint();
+        game.PressHint();
+        bool played = game.Session is { } session && session.Entries.FilledCount == 1;
+
         BitmapSource frame = stage.Render();
         InkStats stats = InkStats.Measure(frame);
 
         // A good frame is mostly paper with a real amount of ink on it.
-        bool ok = stats.InkFraction > 0.002 && stats.PaperFraction > 0.25;
-        Console.WriteLine($"check: rendered {frame.PixelWidth}x{frame.PixelHeight}, ink {stats.InkFraction:P2}, paper {stats.PaperFraction:P1} -> {(ok ? "OK" : "FAIL")}");
+        bool ok = played && stats.InkFraction > 0.002 && stats.PaperFraction > 0.25;
+        Console.WriteLine($"check: new Easy puzzle, one hint carried out: {(played ? "yes" : "NO")}; " +
+                          $"rendered {frame.PixelWidth}x{frame.PixelHeight}, ink {stats.InkFraction:P2}, paper {stats.PaperFraction:P1} -> {(ok ? "OK" : "FAIL")}");
         return ok ? 0 : 1;
     }
 
@@ -53,12 +63,14 @@ public static class HeadlessRunner
             "hints" => HintsScript.Run(stage, writer, options.Seed),
             "stuck" => StuckScript.Run(stage, writer, options.Seed),
             "grade" => GradeScript.Run(stage, writer, options.Seed),
+            "play" => PlayScript.Run(stage, writer),
             _ => throw new InvalidOperationException($"Unknown script: {options.Script}"),
         };
         writer.Finish();
 
         Console.WriteLine($"frames: script '{options.Script}' wrote {writer.Count} frame{(writer.Count == 1 ? "" : "s")} ({writer.Seconds:0.0} s at {FrameWriter.Fps} fps) to {writer.OutputDirectory}");
-        Console.WriteLine($"        {summary}");
+        // Explanations use no-break spaces ("row 5"); consoles may not show them, so print plain ones.
+        Console.WriteLine($"        {summary.Replace(' ', ' ')}");
         Console.WriteLine($"        rendering {stage.RenderTime.TotalSeconds:0.0} s, handing frames to the PNG encoders {writer.SaveTime.TotalSeconds:0.0} s");
         return 0;
     }
