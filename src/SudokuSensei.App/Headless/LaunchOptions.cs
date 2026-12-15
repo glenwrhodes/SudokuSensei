@@ -12,7 +12,7 @@ public enum LaunchMode
 /// <summary>Command-line options. No arguments opens the normal window.</summary>
 public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Script, int Seed, int Width, int Height, string? Error)
 {
-    public static readonly IReadOnlyList<string> Scripts = new[] { "still", "solve", "generate" };
+    public static readonly IReadOnlyList<string> Scripts = new[] { "still", "solve", "generate", "singles" };
 
     public const int DefaultSeed = 1;
 
@@ -25,6 +25,7 @@ public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Sc
         "                     still     one frame of the board (the default)\n" +
         "                     solve     the brute-force solver filling in the classic puzzle\n" +
         "                     generate  a full grid emptied into a new puzzle\n" +
+        "                     singles   pencil marks, then naked singles circled and filled in\n" +
         "  --seed <n>       which puzzle the generate script makes (default 1); same seed, same puzzle\n" +
         "  --width/--height frame size for --check and --frames (default 1920x1080)";
 

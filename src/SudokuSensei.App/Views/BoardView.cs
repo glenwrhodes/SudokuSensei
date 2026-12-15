@@ -59,9 +59,53 @@ public sealed class BoardView : FrameworkElement
         }
     }
 
+    private Grid? _marks;
+    private IReadOnlyDictionary<(int Index, int Digit), double>? _markOpacity;
+    private IReadOnlyList<EnsoMark>? _ensos;
+
+    /// <summary>
+    /// Whose pencil marks to draw: each cell's candidate digits, small and light. Cells holding a
+    /// given never show marks.
+    /// </summary>
+    public Grid? Marks
+    {
+        get => _marks;
+        set
+        {
+            _marks = value;
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>Opacity of individual pencil marks, for fading them in and out. Unlisted marks are fully inked.</summary>
+    public IReadOnlyDictionary<(int Index, int Digit), double>? MarkOpacity
+    {
+        get => _markOpacity;
+        set
+        {
+            _markOpacity = value;
+            InvalidateVisual();
+        }
+    }
+
+    /// <summary>Vermilion circles drawn around cells, on top of everything else.</summary>
+    public IReadOnlyList<EnsoMark>? Ensos
+    {
+        get => _ensos;
+        set
+        {
+            _ensos = value;
+            InvalidateVisual();
+        }
+    }
+
     private Sprite? _board;
     private Size _cacheSize;
     private readonly Dictionary<(int Index, int Digit, DigitInk Ink), Sprite> _digits = new();
+    private readonly Dictionary<(int Index, int Digit), Sprite> _markSprites = new();
+    private readonly Dictionary<(int Index, int Digit), Drawing> _markDrawings = new();
+    private readonly Dictionary<(int Index, int Mask), Sprite> _cellMarkSprites = new();
+    private readonly Dictionary<int, Sprite> _ensoSprites = new();
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -73,6 +117,10 @@ public sealed class BoardView : FrameworkElement
         {
             _board = null;
             _digits.Clear();
+            _markSprites.Clear();
+            _markDrawings.Clear();
+            _cellMarkSprites.Clear();
+            _ensoSprites.Clear();
             _cacheSize = size;
         }
 
@@ -83,6 +131,10 @@ public sealed class BoardView : FrameworkElement
             return;
 
         var layout = BoardLayout.For(size);
+
+        if (_marks is not null)
+            DrawMarks(dc, layout, _marks);
+
         for (int i = 0; i < Grid.CellCount; i++)
         {
             int given = _puzzle[i];
@@ -91,6 +143,102 @@ public sealed class BoardView : FrameworkElement
             else if (_entries is not null && _entries[i] != 0)
                 DrawDigit(dc, layout, i, _entries[i], DigitInk.Guess);
         }
+
+        if (_ensos is not null)
+            foreach (EnsoMark enso in _ensos)
+                DrawEnso(dc, layout, enso);
+    }
+
+    private void DrawMarks(DrawingContext dc, BoardLayout layout, Grid marks)
+    {
+        // Cells with a mark being faded are drawn mark by mark; the rest use one image per cell.
+        var fading = new HashSet<int>();
+        if (_markOpacity is not null)
+            foreach ((int index, _) in _markOpacity.Keys)
+                fading.Add(index);
+
+        for (int i = 0; i < Grid.CellCount; i++)
+        {
+            int mask = marks.CandidateMask(i);
+            if (_puzzle![i] != 0 || mask == 0)
+                continue;
+
+            if (!fading.Contains(i))
+            {
+                CellMarks(layout, i, mask).Draw(dc);
+                continue;
+            }
+
+            foreach (int digit in Grid.Digits(mask))
+            {
+                double opacity = _markOpacity!.TryGetValue((i, digit), out double o) ? o : 1;
+                if (opacity <= 0.005)
+                    continue;
+
+                if (!_markSprites.TryGetValue((i, digit), out Sprite? sprite))
+                {
+                    Drawing drawing = MarkDrawing(layout, i, digit);
+                    sprite = Rasterize(drawing, Padded(drawing.Bounds));
+                    _markSprites[(i, digit)] = sprite;
+                }
+
+                if (opacity < 0.995) dc.PushOpacity(opacity);
+                sprite.Draw(dc);
+                if (opacity < 0.995) dc.Pop();
+            }
+        }
+    }
+
+    /// <summary>All of a cell's marks as one image: one draw call instead of up to nine.</summary>
+    private Sprite CellMarks(BoardLayout layout, int index, int mask)
+    {
+        if (!_cellMarkSprites.TryGetValue((index, mask), out Sprite? sprite))
+        {
+            var group = new DrawingGroup();
+            foreach (int digit in Grid.Digits(mask))
+                group.Children.Add(MarkDrawing(layout, index, digit));
+            group.Freeze();
+            sprite = Rasterize(group, Padded(group.Bounds));
+            _cellMarkSprites[(index, mask)] = sprite;
+        }
+        return sprite;
+    }
+
+    private Drawing MarkDrawing(BoardLayout layout, int index, int digit)
+    {
+        if (!_markDrawings.TryGetValue((index, digit), out Drawing? drawing))
+        {
+            drawing = DigitPainter.PaintMark(layout, index, digit, Seed);
+            _markDrawings[(index, digit)] = drawing;
+        }
+        return drawing;
+    }
+
+    private void DrawEnso(DrawingContext dc, BoardLayout layout, EnsoMark enso)
+    {
+        if (enso.Progress <= 0 || enso.Opacity <= 0.005)
+            return;
+
+        if (!_ensoSprites.TryGetValue(enso.Index, out Sprite? sprite))
+        {
+            Drawing drawing = EnsoPainter.Paint(layout, enso.Index, Seed);
+            sprite = Rasterize(drawing, Padded(drawing.Bounds));
+            _ensoSprites[enso.Index] = sprite;
+        }
+
+        bool partial = enso.Progress < 1;
+        if (partial) dc.PushClip(EnsoPainter.RevealClip(layout, enso.Index, enso.Progress));
+        if (enso.Opacity < 0.995) dc.PushOpacity(enso.Opacity);
+        sprite.Draw(dc);
+        if (enso.Opacity < 0.995) dc.Pop();
+        if (partial) dc.Pop();
+    }
+
+    /// <summary>Room around a drawing's bounds for the soft ink edge.</summary>
+    private static Rect Padded(Rect bounds)
+    {
+        bounds.Inflate(2, 2);
+        return bounds;
     }
 
     private void DrawDigit(DrawingContext dc, BoardLayout layout, int index, int digit, DigitInk ink)

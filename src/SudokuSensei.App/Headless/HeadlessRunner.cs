@@ -10,6 +10,7 @@ public static class HeadlessRunner
 {
     public static int Run(LaunchOptions options)
     {
+        PowerThrottling.OptOut();
         try
         {
             return options.Mode switch
@@ -48,6 +49,7 @@ public static class HeadlessRunner
             "still" => Still(stage, writer),
             "solve" => SolveScript.Run(stage, writer),
             "generate" => GenerateScript.Run(stage, writer, options.Seed),
+            "singles" => SinglesScript.Run(stage, writer),
             _ => throw new InvalidOperationException($"Unknown script: {options.Script}"),
         };
         writer.Finish();
