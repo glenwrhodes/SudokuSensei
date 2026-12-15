@@ -50,6 +50,7 @@ public static class HeadlessRunner
             "solve" => SolveScript.Run(stage, writer),
             "generate" => GenerateScript.Run(stage, writer, options.Seed),
             "singles" => SinglesScript.Run(stage, writer),
+            "hints" => HintsScript.Run(stage, writer, options.Seed),
             _ => throw new InvalidOperationException($"Unknown script: {options.Script}"),
         };
         writer.Finish();

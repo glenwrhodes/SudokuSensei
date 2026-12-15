@@ -16,4 +16,7 @@ internal static class Words
     }
 
     public static string Capitalize(string s) => s.Length == 0 ? s : char.ToUpperInvariant(s[0]) + s[1..];
+
+    /// <summary>"a 7", but "an 8".</summary>
+    public static string WithArticle(int digit) => digit == 8 ? "an 8" : $"a {digit}";
 }

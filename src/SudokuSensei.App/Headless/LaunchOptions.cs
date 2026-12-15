@@ -12,7 +12,10 @@ public enum LaunchMode
 /// <summary>Command-line options. No arguments opens the normal window.</summary>
 public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Script, int Seed, int Width, int Height, string? Error)
 {
-    public static readonly IReadOnlyList<string> Scripts = new[] { "still", "solve", "generate", "singles" };
+    public static readonly IReadOnlyList<string> Scripts = new[] { "still", "solve", "generate", "singles", "hints" };
+
+    /// <summary>Scripts that work on a generated puzzle and so take --seed.</summary>
+    public static readonly IReadOnlyList<string> SeededScripts = new[] { "generate", "hints" };
 
     public const int DefaultSeed = 1;
 
@@ -26,7 +29,8 @@ public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Sc
         "                     solve     the brute-force solver filling in the classic puzzle\n" +
         "                     generate  a full grid emptied into a new puzzle\n" +
         "                     singles   pencil marks, then naked singles circled and filled in\n" +
-        "  --seed <n>       which puzzle the generate script makes (default 1); same seed, same puzzle\n" +
+        "                     hints     the first 6 hints on a generated puzzle, explained in the panel\n" +
+        "  --seed <n>       which puzzle generate and hints use (default 1); same seed, same puzzle\n" +
         "  --width/--height frame size for --check and --frames (default 1920x1080)";
 
     public static LaunchOptions Parse(IReadOnlyList<string> args)
@@ -77,8 +81,8 @@ public sealed record LaunchOptions(LaunchMode Mode, string? FramesDir, string Sc
 
         if (script is not null && mode != LaunchMode.Frames)
             return Fail("--script only works with --frames.");
-        if (seed is not null && script != "generate")
-            return Fail("--seed only works with --frames <dir> --script generate.");
+        if (seed is not null && (script is null || !SeededScripts.Contains(script)))
+            return Fail($"--seed only works with --frames <dir> --script {string.Join(" or ", SeededScripts)}.");
 
         return new LaunchOptions(mode, dir, script ?? "still", seed ?? DefaultSeed, width, height, null);
     }

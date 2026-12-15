@@ -54,6 +54,7 @@ public sealed class NakedSingle : ITechnique
 
         // One short sentence per clause: lists of digits inside one long sentence get muddled.
         string reasons = string.Join(" ", clauses.Select(c => Words.Capitalize(c) + "."));
-        return $"Only {digit} fits in {Grid.NameOf(index)}. {reasons} That leaves just {digit}.";
+        // A no-break space keeps the final digit from being stranded alone on the last line.
+        return $"Only {digit} fits in {Grid.NameOf(index)}. {reasons} That leaves just {digit}.";
     }
 }

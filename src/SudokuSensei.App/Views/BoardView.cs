@@ -1,8 +1,8 @@
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using SudokuSensei.App.Rendering;
 using SudokuSensei.Core;
+using SudokuSensei.Core.Human;
 
 namespace SudokuSensei.App.Views;
 
@@ -106,6 +106,20 @@ public sealed class BoardView : FrameworkElement
     private readonly Dictionary<(int Index, int Digit), Drawing> _markDrawings = new();
     private readonly Dictionary<(int Index, int Mask), Sprite> _cellMarkSprites = new();
     private readonly Dictionary<int, Sprite> _ensoSprites = new();
+    private readonly Dictionary<Unit, Sprite> _washSprites = new();
+
+    private IReadOnlyList<UnitWash>? _washes;
+
+    /// <summary>Soft ink washes over rows, columns or boxes, to show where a hint is looking.</summary>
+    public IReadOnlyList<UnitWash>? Washes
+    {
+        get => _washes;
+        set
+        {
+            _washes = value;
+            InvalidateVisual();
+        }
+    }
 
     protected override void OnRender(DrawingContext dc)
     {
@@ -121,6 +135,7 @@ public sealed class BoardView : FrameworkElement
             _markDrawings.Clear();
             _cellMarkSprites.Clear();
             _ensoSprites.Clear();
+            _washSprites.Clear();
             _cacheSize = size;
         }
 
@@ -131,6 +146,11 @@ public sealed class BoardView : FrameworkElement
             return;
 
         var layout = BoardLayout.For(size);
+
+        // Washes go under everything written on the paper, like a tint brushed on first.
+        if (_washes is not null)
+            foreach (UnitWash wash in _washes)
+                DrawWash(dc, layout, wash);
 
         if (_marks is not null)
             DrawMarks(dc, layout, _marks);
@@ -234,13 +254,6 @@ public sealed class BoardView : FrameworkElement
         if (partial) dc.Pop();
     }
 
-    /// <summary>Room around a drawing's bounds for the soft ink edge.</summary>
-    private static Rect Padded(Rect bounds)
-    {
-        bounds.Inflate(2, 2);
-        return bounds;
-    }
-
     private void DrawDigit(DrawingContext dc, BoardLayout layout, int index, int digit, DigitInk ink)
     {
         if (_effects is null || !_effects.TryGetValue(index, out CellEffect effect))
@@ -266,39 +279,10 @@ public sealed class BoardView : FrameworkElement
         }
     }
 
-    /// <summary>A pre-rendered bitmap and the pixel-aligned area it covers.</summary>
-    private sealed record Sprite(ImageSource Image, Rect Area)
-    {
-        public void Draw(DrawingContext dc) => dc.DrawImage(Image, Area);
-    }
+    private Sprite Rasterize(Drawing drawing, Rect area) =>
+        Sprite.Rasterize(drawing, area, VisualTreeHelper.GetDpi(this));
 
-    /// <summary>
-    /// Brush strokes are expensive to draw (soft halos, gradients, thousands of paper fibres) and
-    /// never change once painted, so each piece is drawn once into a bitmap at the display's real
-    /// pixel density. The bitmap's area is snapped to whole device pixels so it stays sharp.
-    /// </summary>
-    private Sprite Rasterize(Drawing drawing, Rect area)
-    {
-        DpiScale dpi = VisualTreeHelper.GetDpi(this);
-        double sx = dpi.DpiScaleX, sy = dpi.DpiScaleY;
-
-        int left = (int)Math.Floor(area.Left * sx), top = (int)Math.Floor(area.Top * sy);
-        int right = (int)Math.Ceiling(area.Right * sx), bottom = (int)Math.Ceiling(area.Bottom * sy);
-        var snapped = new Rect(left / sx, top / sy, (right - left) / sx, (bottom - top) / sy);
-
-        var visual = new DrawingVisual();
-        using (DrawingContext dc = visual.RenderOpen())
-        {
-            dc.PushTransform(new TranslateTransform(-snapped.X, -snapped.Y));
-            dc.DrawDrawing(drawing);
-            dc.Pop();
-        }
-
-        var bitmap = new RenderTargetBitmap(right - left, bottom - top, 96 * sx, 96 * sy, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
-        bitmap.Freeze();
-        return new Sprite(bitmap, snapped);
-    }
+    private static Rect Padded(Rect bounds) => Sprite.Padded(bounds);
 
     /// <summary>Each digit is painted once per cell and ink, then reused frame after frame.</summary>
     private Sprite Digit(BoardLayout layout, int index, int digit, DigitInk ink)
@@ -307,11 +291,26 @@ public sealed class BoardView : FrameworkElement
         if (!_digits.TryGetValue(key, out Sprite? sprite))
         {
             Drawing drawing = DigitPainter.Paint(layout, index, digit, ink, Seed);
-            Rect area = drawing.Bounds;
-            area.Inflate(2, 2); // room for the soft ink edge
-            sprite = Rasterize(drawing, area);
+            sprite = Rasterize(drawing, Padded(drawing.Bounds));
             _digits[key] = sprite;
         }
         return sprite;
+    }
+
+    private void DrawWash(DrawingContext dc, BoardLayout layout, UnitWash wash)
+    {
+        if (wash.Opacity <= 0.005)
+            return;
+
+        if (!_washSprites.TryGetValue(wash.Unit, out Sprite? sprite))
+        {
+            Drawing drawing = WashPainter.Paint(layout, wash.Unit, Seed);
+            sprite = Rasterize(drawing, Sprite.Padded(drawing.Bounds, 4));
+            _washSprites[wash.Unit] = sprite;
+        }
+
+        if (wash.Opacity < 0.995) dc.PushOpacity(wash.Opacity);
+        sprite.Draw(dc);
+        if (wash.Opacity < 0.995) dc.Pop();
     }
 }

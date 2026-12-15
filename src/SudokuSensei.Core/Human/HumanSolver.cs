@@ -17,6 +17,7 @@ public sealed class HumanSolver
     public static IReadOnlyList<ITechnique> AllTechniques { get; } = new ITechnique[]
     {
         new NakedSingle(),
+        new HiddenSingle(),
     };
 
     private readonly IReadOnlyList<ITechnique> _techniques;

@@ -14,10 +14,17 @@
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+        <!-- The board takes the larger share; the sensei's sheet sits to its right. -->
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.4*" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <v:BoardView x:Name="Board" Margin="24,24,24,6" />
+        <v:BoardView x:Name="Board" Margin="24,24,8,6" />
 
-        <TextBlock Grid.Row="1"
+        <v:HintPanel x:Name="Hints" Grid.Column="1" Margin="8,52,48,34" />
+
+        <TextBlock Grid.Row="1" Grid.ColumnSpan="2"
                    Text="© 2026 Tiny Moosh Games Inc."
                    HorizontalAlignment="Center"
                    Margin="0,0,0,12"

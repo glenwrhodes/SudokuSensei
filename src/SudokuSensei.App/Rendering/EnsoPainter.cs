@@ -19,7 +19,9 @@ public static class EnsoPainter
         var rng = new Random(unchecked(seed * 104_729 + index));
         Rect cell = layout.CellRect(index / Grid.Size, index % Grid.Size);
         Point centre = Centre(cell);
-        double radius = cell.Width * 0.44;
+        // Wide enough to pass outside the corner pencil marks (about 0.39 cells from the centre)
+        // rather than over them; it may brush the grid lines, as a circle drawn by hand would.
+        double radius = cell.Width * 0.56;
         double wobblePhase = rng.NextDouble() * Math.Tau;
 
         const int count = 30;
