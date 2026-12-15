@@ -166,6 +166,7 @@ public sealed class GameController
             {
                 HintKind.Mistake => "Press Hint again to erase it.",
                 HintKind.Step when hint.Step!.Placements.Count > 0 => "Press Hint again to fill it in.",
+                HintKind.Step when hint.Step!.Eliminations.Count == 1 => "Press Hint again to cross it out.",
                 HintKind.Step => "Press Hint again to cross them out.",
                 _ => "",
             };
